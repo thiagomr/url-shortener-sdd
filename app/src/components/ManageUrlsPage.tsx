@@ -30,9 +30,9 @@ export function ManageUrlsPage({ links, onCreate, onRefresh, isLoading, error }:
   )
 }
 
-function LinkList({ links, selectedId, copiedId, onSelect, onCopy }: { links: SessionUrl[]; selectedId?: string; copiedId: string; onSelect: (id: string) => void; onCopy: (id: string, code: string) => void }) {
+function LinkList({ links, selectedId, copiedId, onSelect, onCopy }: { links: SessionUrl[]; selectedId?: string; copiedId: string; onSelect: (id: string) => void; onCopy: (id: string, code: string, shortUrl: string) => void }) {
   if (links.length === 0) return <section className="links-table-wrap"><p className="empty-filter">No links match your search. Try another search or filter.</p></section>
-  return <section className="links-table-wrap"><table className="links-table"><caption className="sr-only">Shortened URLs</caption><thead><tr><th>Short link</th><th>Name / destination</th><th>Clicks</th><th>Created</th><th>Actions</th></tr></thead><tbody>{links.map((link) => <LinkRow key={link.id} link={link} selected={link.id === selectedId} copied={copiedId === link.id} onSelect={() => onSelect(link.id)} onCopy={() => onCopy(link.id, link.shortCode)} />)}</tbody></table><div className="mobile-links">{links.map((link) => <LinkCard key={link.id} link={link} selected={link.id === selectedId} copied={copiedId === link.id} onSelect={() => onSelect(link.id)} onCopy={() => onCopy(link.id, link.shortCode)} />)}</div></section>
+  return <section className="links-table-wrap"><table className="links-table"><caption className="sr-only">Shortened URLs</caption><thead><tr><th>Short link</th><th>Name / destination</th><th>Clicks</th><th>Created</th><th>Actions</th></tr></thead><tbody>{links.map((link) => <LinkRow key={link.id} link={link} selected={link.id === selectedId} copied={copiedId === link.id} onSelect={() => onSelect(link.id)} onCopy={() => onCopy(link.id, link.shortCode, link.shortUrl)} />)}</tbody></table><div className="mobile-links">{links.map((link) => <LinkCard key={link.id} link={link} selected={link.id === selectedId} copied={copiedId === link.id} onSelect={() => onSelect(link.id)} onCopy={() => onCopy(link.id, link.shortCode, link.shortUrl)} />)}</div></section>
 }
 
 function LinkRow({ link, selected, copied, onSelect, onCopy }: { link: SessionUrl; selected: boolean; copied: boolean; onSelect: () => void; onCopy: () => void }) {

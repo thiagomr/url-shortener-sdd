@@ -8,6 +8,7 @@ export type AnalyticsSeries = { points: AnalyticsPoint[]; totalClicks: number }
 export type SessionUrl = {
   id: string
   shortCode: string
+  shortUrl: string
   destination: string
   name?: string
   status: LinkStatus

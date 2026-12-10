@@ -41,6 +41,7 @@ export function CreateUrlPage({ links, onCreated, onManage }: Props) {
       onCreated({
         id: `${response.code}-${Date.now()}`,
         shortCode: response.code,
+        shortUrl: response.shortUrl,
         destination: response.destination,
         name: response.name ?? undefined,
         status: response.expiresAt && new Date(response.expiresAt) <= new Date() ? 'expired' : 'active',

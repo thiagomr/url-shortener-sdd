@@ -6,6 +6,7 @@ function toSessionUrl(link: RecentLink): SessionUrl {
   return {
     id: link.code,
     shortCode: link.code,
+    shortUrl: link.shortUrl,
     destination: link.destination,
     name: link.name ?? undefined,
     status: link.expiresAt && new Date(link.expiresAt) <= new Date() ? 'expired' : 'active',
