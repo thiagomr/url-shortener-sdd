@@ -139,6 +139,31 @@ When the API is running, verify metrics with:
 curl http://localhost:8080/prometheus
 ```
 
+### Run a small API workload
+
+With the API running, create a few links and send concurrent, read-heavy
+traffic for 30 seconds:
+
+```sh
+node scripts/stress.mjs
+```
+
+The script uses only built-in Node.js APIs. By default it creates five
+links with `POST /urls`, then uses 10 workers for redirects, with one
+`GET /urls` request every 20 reads. Adjust the bounded workload when needed:
+
+```sh
+node scripts/stress.mjs \
+  --base-url http://localhost:8080 \
+  --links 10 \
+  --duration 60 \
+  --workers 20
+```
+
+It does not follow redirects, so successful redirect reads are counted as
+HTTP `302` responses. Stop it with `Ctrl-C`; links created by the run remain
+in the local database.
+
 ## Scope and limitations
 
 This portfolio implementation intentionally has no accounts, authentication,

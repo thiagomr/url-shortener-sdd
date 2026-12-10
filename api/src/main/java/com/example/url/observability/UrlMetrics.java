@@ -24,6 +24,7 @@ public class UrlMetrics {
         Timer.builder("url_shortener_http_request_duration_seconds")
                 .description("HTTP request duration")
                 .tags("method", method, "route", route, "status", Integer.toString(status), "outcome", outcome)
+                .publishPercentiles(0.95, 0.99)
                 .publishPercentileHistogram()
                 .register(registry)
                 .record(durationNanos, TimeUnit.NANOSECONDS);

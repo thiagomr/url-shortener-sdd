@@ -7,6 +7,7 @@ import com.example.url.analytics.ClickEventPublisher;
 import com.example.url.domain.UrlRecord;
 import com.example.url.persistence.UrlRepository;
 import com.example.url.observability.UrlMetrics;
+import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import java.time.Duration;
 import java.time.Instant;
@@ -26,6 +27,7 @@ public class RedirectService {
         this(repository, cache, publisher, new UrlMetrics(new io.micrometer.core.instrument.simple.SimpleMeterRegistry()));
     }
 
+    @Inject
     public RedirectService(UrlRepository repository, RedirectCache cache, ClickEventPublisher publisher,
                            UrlMetrics metrics) {
         this.repository = repository;
