@@ -1,5 +1,10 @@
 # Initial plan: URL shortener
 
+> **Historical planning record.** For the implemented architecture and current
+> guarantees, see [architecture.md](architecture.md). This file preserves the
+> original design exploration; later specs and implementation decisions
+> supersede proposals that differ from the current Kafka-based analytics flow.
+
 ## Goal and scope
 
 Build a portfolio project using Java/Micronaut, PostgreSQL, Redis, and React/Vite. Support link creation, redirects, optional expiration and custom aliases, and date-range click analytics. Start with a design suitable for thousands of users and explain how it could evolve toward millions; user count alone does not establish a throughput target.

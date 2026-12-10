@@ -1,5 +1,10 @@
 # React + TypeScript + Vite
 
+For the current cross-component architecture, Mermaid diagrams, trade-offs,
+and the portfolio scope, see the repository's
+[architecture document](../docs/architecture.md). This README remains the
+frontend-specific setup and interaction reference.
+
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
 Currently, two official plugins are available:

@@ -1,5 +1,10 @@
 ## Micronaut 4.9.4 Documentation
 
+For the current cross-component architecture, Mermaid diagrams, trade-offs,
+failure behavior, and portfolio scope, see the repository's
+[architecture document](../docs/architecture.md). This README remains the
+component-level API and local runtime reference.
+
 - [User Guide](https://docs.micronaut.io/4.9.4/guide/index.html)
 - [API Reference](https://docs.micronaut.io/4.9.4/api/index.html)
 - [Configuration Reference](https://docs.micronaut.io/4.9.4/guide/configurationreference.html)

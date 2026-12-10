@@ -1,82 +1,150 @@
-# url-shortener-sdd
+# URL Shortener
 
-URL shortener app to present some engineering design skills.
+> **Portfolio project:** a compact, end-to-end system for demonstrating
+> pragmatic architecture, explicit trade-offs, testing, local infrastructure,
+> and observability. It is not presented as production-ready software.
 
-## Local dependencies
+This repository contains a URL shortener built with a React/Vite frontend and a
+Java 21/Micronaut API. Links are stored in PostgreSQL, redirects use Redis as a
+read-through cache, and click analytics cross an asynchronous Kafka boundary
+before being persisted and queried. Prometheus and Grafana provide a local
+observability stack.
 
-The backend uses PostgreSQL, Redis, and Kafka. Start dependencies from the
-repository root:
+## What it demonstrates
+
+- Framework-independent URL and redirect business rules.
+- Secure random seven-character codes and one PostgreSQL-enforced namespace
+  for generated codes and aliases.
+- Cache-first redirects with expiration checks and database fallback.
+- Best-effort asynchronous click publication, at-least-once consumption, and
+  idempotent analytics persistence.
+- A typed React UI for creating, listing, copying, and inspecting links.
+- Bounded Prometheus metrics, request correlation, and a provisioned Grafana
+  dashboard.
+- Focused backend tests, frontend lint/build checks, and reproducible local
+  dependencies.
+
+See the [current architecture](docs/architecture.md) for the component and
+flow diagrams, API contracts, main decisions, guarantees, failure modes, and
+known limitations.
+
+## Repository map
+
+| Path | Purpose |
+| --- | --- |
+| [`api/`](api/) | Micronaut API, domain rules, persistence, caching, Kafka analytics, and tests |
+| [`app/`](app/) | React/Vite frontend |
+| [`docs/architecture.md`](docs/architecture.md) | Canonical current-system architecture and decisions |
+| [`docs/frontend-guidelines.md`](docs/frontend-guidelines.md) | Frontend interaction and accessibility guidance |
+| [`specs/`](specs/) | Phase-by-phase implementation history and acceptance criteria |
+| [`observability/`](observability/) | Prometheus and Grafana configuration |
+| [`compose.yml`](compose.yml) | Local PostgreSQL, Redis, Kafka, Prometheus, and Grafana stack |
+
+The specs are retained as historical design records. When they differ from
+the current implementation, the architecture document and component READMEs
+describe the current state.
+
+## Run locally
+
+### 1. Start dependencies
+
+From the repository root:
 
 ```sh
 docker compose up -d
 docker compose ps
 ```
 
-Wait until both services show `healthy` before starting the API. Inspect
+Wait for the services to report `healthy` before starting the API. Inspect
 startup output with:
 
 ```sh
 docker compose logs -f postgres redis kafka
 ```
 
-Stop the containers without deleting local data with `docker compose down`.
-To deliberately remove the named volumes and reset the local databases, run:
+The local endpoints are:
+
+- PostgreSQL: `localhost:5432`, database `urlshortener`
+- Redis: `localhost:6379`
+- Kafka: `localhost:9092`
+- Kafka UI: http://localhost:8081
+- Prometheus: http://localhost:9090
+- Grafana: http://localhost:3000
+
+### 2. Start the API and frontend
+
+In one terminal:
 
 ```sh
-docker compose down -v
+cd api
+./gradlew run
 ```
 
-Kafka is available to the API at `localhost:9092`, and the API defaults to
-the `url-clicks` topic and `url-analytics` consumer group. Set
-`KAFKA_BOOTSTRAP_SERVERS`, `KAFKA_TOPIC`, or `KAFKA_CONSUMER_GROUP` to override
-these defaults.
-
-Kafka UI is available at http://localhost:8081. Use it to inspect the
-`url-clicks` topic, consumer group, and published click events.
-
-## Local observability
-
-Start the API with `cd api && ./gradlew run`, then start the complete local
-stack with:
+In another:
 
 ```sh
-docker compose up -d
-docker compose ps
+cd app
+npm install
+npm run dev
 ```
 
-Prometheus is available at http://localhost:9090 and scrapes the host API at
-`/prometheus`. Grafana is available at http://localhost:3000 with the
-provisioned **URL Shortener** dashboard (default credentials are `admin` /
-`admin` for this local-only stack). Check target health at
-http://localhost:9090/targets and service logs with:
-
-```sh
-docker compose logs -f prometheus grafana
-```
-
-Stop containers without deleting data with `docker compose down`. To reset all
-local observability and application data, including named volumes, use
-`docker compose down -v`.
-
-The services use the backend defaults: PostgreSQL is available at
-`jdbc:postgresql://localhost:5432/urlshortener` with user/password
-`postgres`/`postgres`, and Redis is available at `redis://localhost:6379`.
-
-## Run the application
-
-Start the API from `api/` with `./gradlew run`, then start the Vite app from
-`app/` with `npm run dev`. The frontend calls `http://localhost:8080` by
-default; set `VITE_API_BASE_URL` when the API is hosted elsewhere:
+The frontend uses `http://localhost:8080` by default. Override it with
+`VITE_API_BASE_URL` when needed:
 
 ```sh
 VITE_API_BASE_URL=http://localhost:8080 npm run dev
 ```
 
-The frontend routes Create URL at `/` and Manage URLs at `/manage`; reloading
-the Manage URLs page preserves that route.
+The API and frontend contracts are documented in
+[`api/README.md`](api/README.md) and [`app/README.md`](app/README.md).
 
-The public API supports `POST /urls` with an optional `name`, `GET /urls` with
-bounded `limit` (1-100) and non-negative `offset`, and
-`GET /{code}/analytics?from=YYYY-MM-DD&to=YYYY-MM-DD`. Analytics dates are
-inclusive UTC dates, and click totals are eventually consistent because click
-events are consumed asynchronously.
+### 3. Stop or reset local services
+
+Stop containers while retaining local data:
+
+```sh
+docker compose down
+```
+
+Remove named volumes and reset local application/observability data:
+
+```sh
+docker compose down -v
+```
+
+The default local credentials and Grafana settings are for development only.
+Do not reuse them in a deployed environment.
+
+## Validate
+
+Backend tests and checks:
+
+```sh
+cd api
+./gradlew test
+./gradlew check
+```
+
+Frontend lint and production build:
+
+```sh
+cd app
+npm run lint
+npm run build
+```
+
+When the API is running, verify metrics with:
+
+```sh
+curl http://localhost:8080/prometheus
+```
+
+## Scope and limitations
+
+This portfolio implementation intentionally has no accounts, authentication,
+ownership, private links, rate limiting, abuse prevention, custom domains,
+editing, deletion, or production deployment automation. Link creation and
+analytics are public to anyone who knows a code. Click analytics are
+eventually consistent, and a redirect can succeed even when its analytics
+publication fails. Capacity, recovery objectives, retention, and production
+security controls are not claimed.
