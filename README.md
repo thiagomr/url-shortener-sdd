@@ -4,6 +4,11 @@
 > pragmatic architecture, explicit trade-offs, testing, local infrastructure,
 > and observability. It is not presented as production-ready software.
 
+This project was entirely developed using a Spec-Driven Development (SDD)
+workflow with [spec-sous](https://github.com/thiagomr/spec-sous). The features
+were defined as specifications first, then implemented phase by phase with
+their acceptance criteria and design decisions kept alongside the code.
+
 This repository contains a URL shortener built with a React/Vite frontend and a
 Java 21/Micronaut API. Links are stored in PostgreSQL, redirects use Redis as a
 read-through cache, and click analytics cross an asynchronous Kafka boundary
