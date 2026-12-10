@@ -18,4 +18,23 @@
 
 - [Micronaut Serialization Jackson Core documentation](https://micronaut-projects.github.io/micronaut-serialization/latest/guide/)
 
+## Local URL shortener
+
+Start PostgreSQL and Redis locally, then configure the application with:
+
+- `JDBC_URL` (default: `jdbc:postgresql://localhost:5432/urlshortener`)
+- `JDBC_USER` (default: `postgres`)
+- `JDBC_PASSWORD` (default: `postgres`)
+- `REDIS_URI` (default: `redis://localhost:6379`)
+
+`POST /urls` accepts `destination`, an optional UTC `expiresAt`, and an optional
+seven-character alphanumeric `alias`. It returns `201` with the stored URL
+record, `400` for invalid input, and `409` for namespace conflicts.
+`GET /{code}` returns a `302` redirect for active records and `404` for
+unknown or expired records.
+
+Generated codes use secure random case-sensitive alphanumeric characters rather
+than hashing destinations. This avoids exposing destination-derived information
+and keeps code generation independent of destination length and content.
+
 
