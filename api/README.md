@@ -20,7 +20,33 @@
 
 ## Local URL shortener
 
-Start PostgreSQL and Redis locally, then configure the application with:
+From the repository root, start the local PostgreSQL and Redis dependencies:
+
+```sh
+docker compose up -d
+docker compose ps
+```
+
+Both services should report `healthy` before starting the API. To inspect
+startup and health-check logs:
+
+```sh
+docker compose logs -f postgres redis
+```
+
+Stop the services while retaining local data with:
+
+```sh
+docker compose down
+```
+
+To reset the local databases and Redis data, remove the named volumes:
+
+```sh
+docker compose down -v
+```
+
+The default connection settings are:
 
 - `JDBC_URL` (default: `jdbc:postgresql://localhost:5432/urlshortener`)
 - `JDBC_USER` (default: `postgres`)
