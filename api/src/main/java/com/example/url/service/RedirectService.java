@@ -6,6 +6,7 @@ import com.example.url.analytics.ClickEvent;
 import com.example.url.analytics.ClickEventPublisher;
 import com.example.url.domain.UrlRecord;
 import com.example.url.persistence.UrlRepository;
+import com.example.url.observability.UrlMetrics;
 import jakarta.inject.Singleton;
 import java.time.Duration;
 import java.time.Instant;
@@ -19,11 +20,18 @@ public class RedirectService {
     private final RedirectCache cache;
     private final ClickEventPublisher publisher;
     private static final Logger LOG = LoggerFactory.getLogger(RedirectService.class);
+    private final UrlMetrics metrics;
 
     public RedirectService(UrlRepository repository, RedirectCache cache, ClickEventPublisher publisher) {
+        this(repository, cache, publisher, new UrlMetrics(new io.micrometer.core.instrument.simple.SimpleMeterRegistry()));
+    }
+
+    public RedirectService(UrlRepository repository, RedirectCache cache, ClickEventPublisher publisher,
+                           UrlMetrics metrics) {
         this.repository = repository;
         this.cache = cache;
         this.publisher = publisher;
+        this.metrics = metrics;
     }
 
     public RedirectService(UrlRepository repository, RedirectCache cache) {
@@ -37,9 +45,11 @@ public class RedirectService {
             if (cached.isPresent()) {
                 var record = cached.get();
                 if (!record.isActiveAt(now)) {
+                    metrics.redirect("expired");
                     return null;
                 }
                 publish(record, now);
+                metrics.redirect("success");
                 return record;
             }
         } catch (CacheException ignored) {
@@ -47,6 +57,7 @@ public class RedirectService {
         }
         var record = repository.findByCode(code).orElse(null);
         if (record == null || !record.isActiveAt(now)) {
+            metrics.redirect(record == null ? "not_found" : "expired");
             return null;
         }
         try {
@@ -58,6 +69,7 @@ public class RedirectService {
             // A cache outage does not change the successful database result.
         }
         publish(record, now);
+        metrics.redirect("success");
         return record;
     }
 
@@ -65,7 +77,11 @@ public class RedirectService {
         try {
             publisher.publish(new ClickEvent(UUID.randomUUID(), record.code(), occurredAt));
         } catch (RuntimeException exception) {
-            LOG.warn("Unable to publish click event for code {}", record.code(), exception);
+            LOG.warn("Unable to publish click event for codeHash={}", hashCode(record.code()), exception);
         }
+    }
+
+    private String hashCode(String code) {
+        return Integer.toHexString(code.hashCode());
     }
 }

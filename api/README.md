@@ -59,6 +59,40 @@ The default connection settings are:
 Kafka UI is available at http://localhost:8081 for inspecting topics,
 consumer groups, and click event payloads.
 
+## Observability
+
+The API exposes Prometheus metrics at `GET /prometheus` (enabled by default;
+set `PROMETHEUS_ENABLED=false` to disable the endpoint). The metrics contract
+uses only bounded labels:
+
+- `url_shortener_http_requests_total` and
+  `url_shortener_http_errors_total`: `method`, route template, status, and
+  `outcome`
+- `url_shortener_http_request_duration_seconds`: the same labels as the
+  request counter
+- `url_shortener_redirects_total`: `outcome` (`success`, `not_found`, or
+  `expired`)
+- `url_shortener_kafka_messages_total`: `operation`, configured topic, and
+  `outcome`
+
+Verify the endpoint locally with:
+
+```sh
+curl http://localhost:8080/prometheus
+```
+
+Every response carries an `X-Request-ID`. A valid inbound value is propagated;
+otherwise one is generated. The value is also included in console logs as
+`requestId`, and is cleared after the request completes.
+
+Set `APP_LOG_LEVEL=DEBUG` when starting the API to include the full
+create/redirect/publish/consume flow. Logs identify short codes only by a
+bounded hash and never include destination URLs or request bodies.
+
+When the API and root Compose stack are running, Prometheus scrapes
+`host.docker.internal:8080/prometheus`; Grafana's provisioned dashboard is at
+http://localhost:3000/d/url-shortener/url-shortener.
+
 `POST /urls` accepts `destination`, an optional UTC `expiresAt`, an optional
 seven-character alphanumeric `alias`, and an optional `name`. It returns `201`
 with the stored URL record and an absolute `shortUrl` containing the backend

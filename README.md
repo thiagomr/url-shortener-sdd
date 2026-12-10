@@ -34,6 +34,30 @@ these defaults.
 Kafka UI is available at http://localhost:8081. Use it to inspect the
 `url-clicks` topic, consumer group, and published click events.
 
+## Local observability
+
+Start the API with `cd api && ./gradlew run`, then start the complete local
+stack with:
+
+```sh
+docker compose up -d
+docker compose ps
+```
+
+Prometheus is available at http://localhost:9090 and scrapes the host API at
+`/prometheus`. Grafana is available at http://localhost:3000 with the
+provisioned **URL Shortener** dashboard (default credentials are `admin` /
+`admin` for this local-only stack). Check target health at
+http://localhost:9090/targets and service logs with:
+
+```sh
+docker compose logs -f prometheus grafana
+```
+
+Stop containers without deleting data with `docker compose down`. To reset all
+local observability and application data, including named volumes, use
+`docker compose down -v`.
+
 The services use the backend defaults: PostgreSQL is available at
 `jdbc:postgresql://localhost:5432/urlshortener` with user/password
 `postgres`/`postgres`, and Redis is available at `redis://localhost:6379`.

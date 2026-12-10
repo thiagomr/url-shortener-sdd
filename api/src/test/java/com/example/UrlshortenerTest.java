@@ -109,4 +109,24 @@ class UrlshortenerTest {
         Assertions.assertEquals(HttpStatus.BAD_REQUEST, exception.getStatus());
     }
 
+    @Test
+    void exposesPrometheusMetrics() {
+        var metrics = client.toBlocking().retrieve(HttpRequest.GET("/prometheus"), String.class);
+        Assertions.assertTrue(metrics.contains("url_shortener_http_requests_total"));
+    }
+
+    @Test
+    void propagatesSafeRequestIdAndReplacesUnsafeValues() {
+        var safe = Assertions.assertThrows(HttpClientResponseException.class, () -> client.toBlocking().exchange(
+                HttpRequest.GET("/missing").header("X-Request-ID", "flow-123")));
+        Assertions.assertEquals("flow-123", safe.getResponse().getHeaders().get("X-Request-ID"));
+
+        var unsafe = Assertions.assertThrows(HttpClientResponseException.class, () -> client.toBlocking().exchange(
+                HttpRequest.GET("/missing").header("X-Request-ID", "contains spaces")));
+        var generated = unsafe.getResponse().getHeaders().get("X-Request-ID");
+        Assertions.assertNotNull(generated);
+        Assertions.assertNotEquals("contains spaces", generated);
+        Assertions.assertTrue(generated.matches("[A-Za-z0-9._-]{1,64}"));
+    }
+
 }

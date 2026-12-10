@@ -18,9 +18,12 @@ import io.micronaut.http.annotation.Post;
 import io.micronaut.http.annotation.QueryValue;
 import java.time.Instant;
 import jakarta.annotation.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 @Controller
 public class UrlController {
+    private static final Logger LOG = LoggerFactory.getLogger(UrlController.class);
     private final UrlService service;
     private final RedirectService redirectService;
     private final ClickAnalyticsService analyticsService;
@@ -33,17 +36,24 @@ public class UrlController {
 
     @Post("/urls")
     public HttpResponse<?> create(HttpRequest<?> httpRequest, @Body CreateUrlRequest request) {
+        LOG.info("URL create started");
         try {
-            return HttpResponse.created(UrlResponse.from(
+            var response = HttpResponse.created(UrlResponse.from(
                     service.create(request.destination(), request.expiresAt(), request.alias(), request.name()),
                     httpRequest.getHeaders().get("Host")));
+            LOG.info("URL create completed result=success");
+            return response;
         } catch (InvalidUrlException exception) {
+            LOG.warn("URL create failed operation=create failureCategory=invalid_input");
             return HttpResponse.badRequest(new ErrorResponse(exception.getMessage()));
         } catch (DuplicateCodeException exception) {
+            LOG.warn("URL create failed operation=create failureCategory=conflict");
             return HttpResponse.status(HttpStatus.CONFLICT).body(new ErrorResponse(exception.getMessage()));
         } catch (CodeGenerationException exception) {
+            LOG.error("URL create failed operation=create failureCategory=code_generation", exception);
             return HttpResponse.status(HttpStatus.CONFLICT).body(new ErrorResponse(exception.getMessage()));
         } catch (RepositoryException exception) {
+            LOG.error("URL create failed operation=create failureCategory=repository", exception);
             return HttpResponse.serverError(new ErrorResponse(exception.getMessage()));
         }
     }
@@ -69,11 +79,14 @@ public class UrlController {
 
     @Get("/{code}")
     public HttpResponse<?> redirect(String code) {
+        LOG.debug("Redirect lookup started codeHash={}", Integer.toHexString(code.hashCode()));
         var record = redirectService.findActive(code, Instant.now());
         if (record == null) {
+            LOG.info("Redirect lookup completed result=not_found codeHash={}", Integer.toHexString(code.hashCode()));
             return HttpResponse.notFound();
         }
 
+        LOG.info("Redirect lookup completed result=success codeHash={}", Integer.toHexString(code.hashCode()));
         return HttpResponse.status(HttpStatus.FOUND)
                 .headers(headers -> headers.location(java.net.URI.create(record.destination())));
     }
