@@ -9,6 +9,7 @@ import com.example.url.analytics.ClickAnalyticsService;
 import com.example.url.analytics.InvalidAnalyticsQueryException;
 import io.micronaut.http.HttpResponse;
 import io.micronaut.http.HttpStatus;
+import io.micronaut.http.HttpRequest;
 import io.micronaut.http.annotation.Body;
 import io.micronaut.http.annotation.Controller;
 import io.micronaut.http.annotation.Get;
@@ -30,10 +31,11 @@ public class UrlController {
     }
 
     @Post("/urls")
-    public HttpResponse<?> create(@Body CreateUrlRequest request) {
+    public HttpResponse<?> create(HttpRequest<?> httpRequest, @Body CreateUrlRequest request) {
         try {
             return HttpResponse.created(UrlResponse.from(
-                    service.create(request.destination(), request.expiresAt(), request.alias())));
+                    service.create(request.destination(), request.expiresAt(), request.alias()),
+                    httpRequest.getHeaders().get("Host")));
         } catch (InvalidUrlException exception) {
             return HttpResponse.badRequest(new ErrorResponse(exception.getMessage()));
         } catch (DuplicateCodeException exception) {

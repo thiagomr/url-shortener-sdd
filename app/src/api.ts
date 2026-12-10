@@ -6,6 +6,7 @@ export type CreateUrlRequest = {
 
 export type CreateUrlResponse = {
   code: string
+  shortUrl: string
   destination: string
   expiresAt: string | null
 }
@@ -41,12 +42,15 @@ export async function createShortUrl(request: CreateUrlRequest): Promise<CreateU
 
   try {
     const data: unknown = await response.json()
-    if (!data || typeof data !== 'object' || typeof (data as { code?: unknown }).code !== 'string') {
+    if (!data || typeof data !== 'object'
+      || typeof (data as { code?: unknown }).code !== 'string'
+      || typeof (data as { shortUrl?: unknown }).shortUrl !== 'string') {
       throw new Error('Invalid response')
     }
     const result = data as Partial<CreateUrlResponse>
     return {
       code: result.code!,
+      shortUrl: result.shortUrl!,
       destination: typeof result.destination === 'string' ? result.destination : request.destination,
       expiresAt: typeof result.expiresAt === 'string' ? result.expiresAt : null,
     }

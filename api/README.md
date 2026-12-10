@@ -61,7 +61,8 @@ consumer groups, and click event payloads.
 
 `POST /urls` accepts `destination`, an optional UTC `expiresAt`, and an optional
 seven-character alphanumeric `alias`. It returns `201` with the stored URL
-record, `400` for invalid input, and `409` for namespace conflicts.
+record and an absolute `shortUrl` containing the backend host and short code,
+`400` for invalid input, and `409` for namespace conflicts.
 `GET /{code}` returns a `302` redirect for active records and `404` for
 unknown or expired records.
 

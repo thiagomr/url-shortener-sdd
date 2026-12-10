@@ -2,7 +2,6 @@ import { useRef, useState, type FormEvent } from 'react'
 import { ApiError, createShortUrl, type CreateUrlResponse } from '../api'
 import { createPreviewAnalytics } from '../data'
 import { useClipboardFeedback } from '../hooks/useClipboardFeedback'
-import { getShortUrl } from '../utils/clipboard'
 import type { SessionUrl } from '../types'
 
 type Props = { links: SessionUrl[]; onCreated: (link: SessionUrl) => void; onManage: () => void }
@@ -76,7 +75,7 @@ export function CreateUrlPage({ links, onCreated, onManage }: Props) {
           {error && <div id="form-error" className="error-message" role="alert">{error} {!result && <button type="submit" className="inline-action" disabled={isSubmitting}>Retry</button>}</div>}
           {!result && <button className="primary-button submit-button" type="submit" disabled={isSubmitting}>{isSubmitting ? 'Creating...' : 'Shorten URL'}</button>}
         </form>
-        {result && <div className="success-panel" ref={successRef} tabIndex={-1} aria-labelledby="success-title"><p className="success-icon" aria-hidden="true">✓</p><h2 id="success-title">Your short URL is ready</h2><p>Share this link anywhere.</p><div className="result-row"><code>{getShortUrl(result.code)}</code><button className="secondary-button" type="button" onClick={() => copyLink('result', result.code)}>{copiedId === 'result' ? 'Copied' : 'Copy link'}</button></div>{copiedId === 'error' && <p className="error-message" role="alert">Clipboard access is unavailable. You can select and copy the link above.</p>}<p className="destination-preview">Redirects to: <span title={result.destination}>{result.destination}</span></p><button className="text-button" type="button" onClick={reset}>Create another</button></div>}
+        {result && <div className="success-panel" ref={successRef} tabIndex={-1} aria-labelledby="success-title"><p className="success-icon" aria-hidden="true">✓</p><h2 id="success-title">Your short URL is ready</h2><p>Share this link anywhere.</p><div className="result-row"><code>{result.shortUrl}</code><button className="secondary-button" type="button" onClick={() => copyLink('result', result.code, result.shortUrl)}>{copiedId === 'result' ? 'Copied' : 'Copy link'}</button></div>{copiedId === 'error' && <p className="error-message" role="alert">Clipboard access is unavailable. You can select and copy the link above.</p>}<p className="destination-preview">Redirects to: <span title={result.destination}>{result.destination}</span></p><button className="text-button" type="button" onClick={reset}>Create another</button></div>}
       </section>
       <section className="recent-section"><div className="section-heading"><h2>Recent links</h2><button className="text-button" type="button" onClick={onManage}>View all links →</button></div>{links.length > 0 && <div className="recent-list">{links.slice(0, 2).map((link) => <button className="recent-link" type="button" key={link.id} onClick={onManage}><code>/{link.shortCode}</code><span>{link.name ?? 'Unnamed link'}</span><span className="muted">{link.clicks} clicks</span></button>)}</div>}</section>
       <p className="sr-only" role="status" aria-live="polite">{copiedId === 'result' ? 'Short link copied.' : copiedId === 'error' ? 'Short link could not be copied.' : ''}</p>

@@ -44,6 +44,10 @@ class UrlshortenerTest {
                 UrlResponse.class);
 
         Assertions.assertEquals(HttpStatus.CREATED, response.getStatus());
+        var shortUrl = java.net.URI.create(response.body().shortUrl());
+        Assertions.assertEquals("http", shortUrl.getScheme());
+        Assertions.assertNotNull(shortUrl.getHost());
+        Assertions.assertEquals("/abc1234", shortUrl.getPath());
         var redirect = client.toBlocking().exchange(HttpRequest.GET("/abc1234"));
         Assertions.assertEquals(HttpStatus.FOUND, redirect.getStatus());
         Assertions.assertEquals("https://example.com", redirect.getHeaders().get("Location"));
