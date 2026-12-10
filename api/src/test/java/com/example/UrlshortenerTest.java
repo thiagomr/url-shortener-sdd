@@ -2,6 +2,9 @@ package com.example;
 
 import com.example.url.api.CreateUrlRequest;
 import com.example.url.api.UrlResponse;
+import com.example.url.api.AnalyticsResponse;
+import com.example.url.analytics.ClickAnalyticsRepository;
+import com.example.url.analytics.ClickEvent;
 import io.micronaut.http.HttpRequest;
 import io.micronaut.http.HttpStatus;
 import io.micronaut.http.client.HttpClient;
@@ -13,6 +16,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Assertions;
 
 import jakarta.inject.Inject;
+import java.time.Instant;
+import java.util.UUID;
 
 @MicronautTest
 class UrlshortenerTest {
@@ -23,6 +28,9 @@ class UrlshortenerTest {
     @Inject
     @Client("/")
     HttpClient client;
+
+    @Inject
+    ClickAnalyticsRepository analyticsRepository;
 
     @Test
     void testItWorks() {
@@ -44,6 +52,24 @@ class UrlshortenerTest {
                 HttpRequest.POST("/urls", new CreateUrlRequest("https://example.org", null, "abc1234")),
                 String.class));
         Assertions.assertEquals(HttpStatus.CONFLICT, conflict.getStatus());
+    }
+
+    @Test
+    void duplicateEventsProduceOneAnalyticsClick() {
+        client.toBlocking().exchange(
+                HttpRequest.POST("/urls", new CreateUrlRequest("https://analytics.example", null, "ana1234")),
+                UrlResponse.class);
+        var event = new ClickEvent(UUID.randomUUID(), "ana1234",
+                Instant.parse("2026-01-02T12:00:00Z"));
+        analyticsRepository.save(event);
+        analyticsRepository.save(event);
+
+        var response = client.toBlocking().retrieve(
+                HttpRequest.GET("/ana1234/analytics?from=2026-01-02&to=2026-01-02"),
+                AnalyticsResponse.class);
+
+        Assertions.assertEquals(1, response.totalClicks());
+        Assertions.assertEquals(1, response.daily().size());
     }
 
 }

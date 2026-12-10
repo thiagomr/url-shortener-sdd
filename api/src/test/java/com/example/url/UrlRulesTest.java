@@ -1,5 +1,7 @@
 package com.example.url;
 
+import com.example.url.analytics.ClickEvent;
+import com.example.url.analytics.ClickEventPublisher;
 import com.example.url.domain.CodeGenerator;
 import com.example.url.domain.InvalidUrlException;
 import com.example.url.domain.UrlRecord;
@@ -55,6 +57,49 @@ class UrlRulesTest {
         assertNull(service.findActive(expired.code(), Instant.now()));
     }
 
+    @Test
+    void activeRedirectPublishesOnlyTheMinimalClickEvent() {
+        var repository = new InMemoryRepository();
+        var publisher = new RecordingPublisher();
+        var record = new UrlRecord("abc1234", "https://example.com", null);
+        repository.save(record);
+
+        assertSame(record, new RedirectService(repository, new FakeCache(), publisher)
+                .findActive(record.code(), Instant.parse("2026-01-01T00:00:00Z")));
+        assertEquals(1, publisher.events.size());
+        var event = publisher.events.getFirst();
+        assertEquals(record.code(), event.code());
+        assertNotNull(event.eventId());
+        assertEquals(Instant.parse("2026-01-01T00:00:00Z"), event.occurredAt());
+    }
+
+    @Test
+    void missingAndExpiredRedirectsDoNotPublish() {
+        var repository = new InMemoryRepository();
+        var publisher = new RecordingPublisher();
+        var expired = new UrlRecord("abc1234", "https://example.com",
+                Instant.parse("2025-01-01T00:00:00Z"));
+        repository.save(expired);
+        var service = new RedirectService(repository, new FakeCache(), publisher);
+
+        assertNull(service.findActive("missing", Instant.now()));
+        assertNull(service.findActive(expired.code(), Instant.parse("2026-01-01T00:00:00Z")));
+        assertTrue(publisher.events.isEmpty());
+    }
+
+    @Test
+    void publisherFailureDoesNotChangeSuccessfulRedirect() {
+        var repository = new InMemoryRepository();
+        var record = new UrlRecord("abc1234", "https://example.com", null);
+        repository.save(record);
+        var publisher = (ClickEventPublisher) event -> {
+            throw new IllegalStateException("broker unavailable");
+        };
+
+        assertSame(record, new RedirectService(repository, new FakeCache(), publisher)
+                .findActive(record.code(), Instant.now()));
+    }
+
     private static final class InMemoryRepository implements UrlRepository {
         private final Map<String, UrlRecord> records = new HashMap<>();
         private boolean alwaysCollide;
@@ -85,6 +130,14 @@ class UrlRulesTest {
 
         public void put(UrlRecord value, java.time.Duration ttl) {
             record = value;
+        }
+    }
+
+    private static final class RecordingPublisher implements ClickEventPublisher {
+        private final java.util.List<ClickEvent> events = new java.util.ArrayList<>();
+
+        public void publish(ClickEvent event) {
+            events.add(event);
         }
     }
 }

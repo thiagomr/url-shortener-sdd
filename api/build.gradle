@@ -19,6 +19,7 @@ dependencies {
     implementation("io.micronaut.flyway:micronaut-flyway")
     runtimeOnly("org.flywaydb:flyway-database-postgresql")
     implementation("io.micronaut.redis:micronaut-redis-lettuce")
+    implementation("io.micronaut.kafka:micronaut-kafka")
     compileOnly("io.micronaut:micronaut-http-client")
     runtimeOnly("ch.qos.logback:logback-classic")
     runtimeOnly("org.postgresql:postgresql")

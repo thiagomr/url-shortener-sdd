@@ -20,7 +20,7 @@
 
 ## Local URL shortener
 
-From the repository root, start the local PostgreSQL and Redis dependencies:
+From the repository root, start the local PostgreSQL, Redis, and Kafka dependencies:
 
 ```sh
 docker compose up -d
@@ -31,7 +31,7 @@ Both services should report `healthy` before starting the API. To inspect
 startup and health-check logs:
 
 ```sh
-docker compose logs -f postgres redis
+docker compose logs -f postgres redis kafka
 ```
 
 Stop the services while retaining local data with:
@@ -52,12 +52,24 @@ The default connection settings are:
 - `JDBC_USER` (default: `postgres`)
 - `JDBC_PASSWORD` (default: `postgres`)
 - `REDIS_URI` (default: `redis://localhost:6379`)
+- `KAFKA_BOOTSTRAP_SERVERS` (default: `localhost:9092`)
+- `KAFKA_TOPIC` (default: `url-clicks`)
+- `KAFKA_CONSUMER_GROUP` (default: `url-analytics`)
+
+Kafka UI is available at http://localhost:8081 for inspecting topics,
+consumer groups, and click event payloads.
 
 `POST /urls` accepts `destination`, an optional UTC `expiresAt`, and an optional
 seven-character alphanumeric `alias`. It returns `201` with the stored URL
 record, `400` for invalid input, and `409` for namespace conflicts.
 `GET /{code}` returns a `302` redirect for active records and `404` for
 unknown or expired records.
+
+Each successful redirect publishes a minimal `{eventId, code, occurredAt}`
+event asynchronously to Kafka. Consumption is at least once; PostgreSQL
+uniqueness on `eventId` makes retries idempotent. Analytics is eventually
+consistent and available at `GET /{code}/analytics`, with optional inclusive
+UTC `from` and `to` date parameters.
 
 Generated codes use secure random case-sensitive alphanumeric characters rather
 than hashing destinations. This avoids exposing destination-derived information

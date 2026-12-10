@@ -5,22 +5,28 @@ import com.example.url.persistence.DuplicateCodeException;
 import com.example.url.service.CodeGenerationException;
 import com.example.url.service.RedirectService;
 import com.example.url.service.UrlService;
+import com.example.url.analytics.ClickAnalyticsService;
+import com.example.url.analytics.InvalidAnalyticsQueryException;
 import io.micronaut.http.HttpResponse;
 import io.micronaut.http.HttpStatus;
 import io.micronaut.http.annotation.Body;
 import io.micronaut.http.annotation.Controller;
 import io.micronaut.http.annotation.Get;
 import io.micronaut.http.annotation.Post;
+import io.micronaut.http.annotation.QueryValue;
 import java.time.Instant;
+import jakarta.annotation.Nullable;
 
 @Controller
 public class UrlController {
     private final UrlService service;
     private final RedirectService redirectService;
+    private final ClickAnalyticsService analyticsService;
 
-    public UrlController(UrlService service, RedirectService redirectService) {
+    public UrlController(UrlService service, RedirectService redirectService, ClickAnalyticsService analyticsService) {
         this.service = service;
         this.redirectService = redirectService;
+        this.analyticsService = analyticsService;
     }
 
     @Post("/urls")
@@ -43,8 +49,21 @@ public class UrlController {
         if (record == null) {
             return HttpResponse.notFound();
         }
+
         return HttpResponse.status(HttpStatus.FOUND)
                 .headers(headers -> headers.location(java.net.URI.create(record.destination())));
+    }
+
+    @Get("/{code}/analytics")
+    public HttpResponse<?> analytics(String code,
+                                    @Nullable @QueryValue("from") String fromDate,
+                                    @Nullable @QueryValue("to") String toDate) {
+        try {
+            return HttpResponse.ok(AnalyticsResponse.from(
+                    analyticsService.aggregate(code, fromDate, toDate)));
+        } catch (InvalidAnalyticsQueryException exception) {
+            return HttpResponse.badRequest(new ErrorResponse(exception.getMessage()));
+        }
     }
 
     @io.micronaut.serde.annotation.Serdeable
