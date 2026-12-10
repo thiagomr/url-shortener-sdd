@@ -3,12 +3,7 @@ export type LinkStatus = 'active' | 'expired'
 
 export type AnalyticsPoint = { date: string; clicks: number }
 
-export type AnalyticsSeries = {
-  range: DateRange
-  points: AnalyticsPoint[]
-  returningRate: number
-  changePercent: number
-}
+export type AnalyticsSeries = { points: AnalyticsPoint[]; totalClicks: number }
 
 export type SessionUrl = {
   id: string
@@ -18,5 +13,4 @@ export type SessionUrl = {
   status: LinkStatus
   createdAt: string
   clicks: number
-  analytics: AnalyticsSeries[]
 }

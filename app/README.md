@@ -73,3 +73,15 @@ export default defineConfig([
 ])
 
 ```
+## Local configuration
+
+Run the frontend with `npm run dev`. It uses `http://localhost:8080` as the
+API base URL by default. Set `VITE_API_BASE_URL` to override it:
+
+```sh
+VITE_API_BASE_URL=http://localhost:8080 npm run dev
+```
+
+Manage URLs loads the public `GET /urls?limit=20&offset=0` page. Selecting a
+link loads `GET /{code}/analytics` with inclusive UTC `from` and `to` dates.
+Click totals are eventually consistent with asynchronous Kafka consumption.

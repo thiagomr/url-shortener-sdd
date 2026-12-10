@@ -3,6 +3,7 @@ package com.example;
 import com.example.url.api.CreateUrlRequest;
 import com.example.url.api.UrlResponse;
 import com.example.url.api.AnalyticsResponse;
+import com.example.url.api.UrlListResponse;
 import com.example.url.analytics.ClickAnalyticsRepository;
 import com.example.url.analytics.ClickEvent;
 import io.micronaut.http.HttpRequest;
@@ -74,6 +75,38 @@ class UrlshortenerTest {
 
         Assertions.assertEquals(1, response.totalClicks());
         Assertions.assertEquals(1, response.daily().size());
+    }
+
+    @Test
+    void listsNamedUrlsNewestFirstWithClickTotalsAndPagination() {
+        client.toBlocking().exchange(
+                HttpRequest.POST("/urls", new CreateUrlRequest("https://first.example", null, "lst1234", "First")),
+                UrlResponse.class);
+        client.toBlocking().exchange(
+                HttpRequest.POST("/urls", new CreateUrlRequest("https://second.example", null, "lst1235", null)),
+                UrlResponse.class);
+        analyticsRepository.save(new ClickEvent(UUID.randomUUID(), "lst1234",
+                Instant.parse("2026-01-02T12:00:00Z")));
+
+        var response = client.toBlocking().retrieve(
+                HttpRequest.GET("/urls?limit=100&offset=0"), UrlListResponse.class);
+
+        var secondIndex = response.items().stream().map(UrlListResponse.Item::code)
+                .toList().indexOf("lst1235");
+        var firstIndex = response.items().stream().map(UrlListResponse.Item::code)
+                .toList().indexOf("lst1234");
+        Assertions.assertTrue(secondIndex >= 0 && firstIndex > secondIndex);
+        Assertions.assertTrue(response.total() >= 2);
+        var first = response.items().stream().filter(item -> item.code().equals("lst1234")).findFirst().orElseThrow();
+        Assertions.assertEquals("First", first.name());
+        Assertions.assertEquals(1, first.clicks());
+    }
+
+    @Test
+    void rejectsInvalidRecentUrlPagination() {
+        var exception = Assertions.assertThrows(HttpClientResponseException.class,
+                () -> client.toBlocking().retrieve(HttpRequest.GET("/urls?limit=0")));
+        Assertions.assertEquals(HttpStatus.BAD_REQUEST, exception.getStatus());
     }
 
 }

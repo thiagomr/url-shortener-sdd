@@ -1,18 +1,63 @@
-import { useMemo } from 'react'
-import { getSeries } from '../data'
+import { useEffect, useMemo, useState } from 'react'
+import { fetchAnalytics } from '../api'
 import type { DateRange, SessionUrl } from '../types'
 import { SummaryCard } from './SummaryCard'
+import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 
 type Props = { link: SessionUrl; range: DateRange; onRangeChange: (range: DateRange) => void }
+type DailyPoint = { date: string; clicks: number }
+
+function dateRangeDays(range: DateRange) {
+  return range === '7d' ? 7 : range === '30d' ? 30 : 90
+}
+
+function formatDay(date: string, options: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric' }) {
+  return new Intl.DateTimeFormat(undefined, { ...options, timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`))
+}
+
+function buildDailyPoints(range: DateRange, daily: DailyPoint[]) {
+  const days = dateRangeDays(range)
+  const end = new Date()
+  end.setUTCHours(0, 0, 0, 0)
+  const values = new Map(daily.map((point) => [point.date.slice(0, 10), point.clicks]))
+  return Array.from({ length: days }, (_, index) => {
+    const date = new Date(end)
+    date.setUTCDate(end.getUTCDate() - days + index + 1)
+    const key = date.toISOString().slice(0, 10)
+    return { date: key, clicks: values.get(key) ?? 0 }
+  })
+}
 
 export function AnalyticsPanel({ link, range, onRangeChange }: Props) {
-  const current = getSeries(link, range)
+  const [current, setCurrent] = useState<{ points: Array<{ date: string; clicks: number }>; totalClicks: number } | null>(null)
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
+  useEffect(() => {
+    const controller = new AbortController()
+    const end = new Date()
+    const start = new Date(end)
+    start.setUTCDate(end.getUTCDate() - (range === '7d' ? 6 : range === '30d' ? 29 : 89))
+    const task = Promise.resolve().then(() => {
+      setLoading(true)
+      setError('')
+      return fetchAnalytics(link.shortCode, start.toISOString().slice(0, 10), end.toISOString().slice(0, 10))
+    })
+    void task
+      .then((response) => {
+        if (!controller.signal.aborted) setCurrent({
+          totalClicks: response.totalClicks,
+          points: buildDailyPoints(range, response.daily.map((point) => ({ date: point.day, clicks: point.clicks }))),
+        })
+      })
+      .catch((caught) => { if (!controller.signal.aborted) setError(caught instanceof Error ? caught.message : 'Analytics could not be loaded.') })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false) })
+    return () => controller.abort()
+  }, [link.shortCode, range])
+  const points = useMemo(() => current?.points ?? [], [current])
   const chart = useMemo(() => {
-    const max = Math.max(...current.points.map((point) => point.clicks), 1)
-    const points = current.points.map((point, index) => `${(index / Math.max(current.points.length - 1, 1)) * 100},${100 - (point.clicks / max) * 80}`).join(' ')
-    const peak = current.points.reduce((best, point) => point.clicks > best.clicks ? point : best, current.points[0])
-    return { points, peak }
-  }, [current])
+    const peak = points.reduce((best, point) => point.clicks > best.clicks ? point : best, points[0])
+    return { peak, hasClicks: points.some((point) => point.clicks > 0) }
+  }, [points])
 
   return (
     <section className="analytics-panel" aria-labelledby="analytics-title">
@@ -30,17 +75,9 @@ export function AnalyticsPanel({ link, range, onRangeChange }: Props) {
           ))}
         </div>
       </div>
-      <div className="metrics">
-        <SummaryCard label="Clicks" value={link.clicks.toLocaleString()} />
-        <SummaryCard label="Returning visitors" value={`${current.returningRate}%`} />
-        <SummaryCard label="Change" value={`${current.changePercent >= 0 ? '+' : ''}${current.changePercent}%`} caption="vs previous period" positive={current.changePercent >= 0} />
-      </div>
-      <div className="chart" role="img" aria-label={`${range} preview clicks for ${link.name ?? link.shortCode}`}>
-        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points={chart.points} fill="none" vectorEffect="non-scaling-stroke" /></svg>
-        <div className="chart-labels">{current.points.map((point) => <span key={point.date}>{point.date}<strong>{point.clicks}</strong></span>)}</div>
-      </div>
-      <p className="chart-summary">Preview data: Most traffic arrived on {chart.peak.date} with {chart.peak.clicks} clicks in this range.</p>
-      <details className="sr-only"><summary>Chart data for {range}</summary><ul>{current.points.map((point) => <li key={point.date}>{point.date}: {point.clicks} clicks</li>)}</ul></details>
+      {loading && <p role="status">Loading analytics...</p>}
+      {error && !loading && <div className="error-message" role="alert">{error} <button className="inline-action" type="button" onClick={() => onRangeChange(range)}>Retry</button></div>}
+      {!loading && !error && <><div className="metrics"><SummaryCard label="Clicks" value={(current?.totalClicks ?? 0).toLocaleString()} caption="Eventually consistent" /></div><div className="chart-frame" role="img" aria-label={`${range} UTC clicks by day for ${link.name ?? link.shortCode}`}><div className="chart"><ResponsiveContainer width="100%" height="100%"><LineChart data={points} margin={{ top: 12, right: 12, left: 0, bottom: 8 }}><CartesianGrid strokeDasharray="3 3" stroke="#e4e7ec" /><XAxis dataKey="date" tickFormatter={(value: string) => formatDay(value)} interval="preserveStartEnd" minTickGap={24} tick={{ fontSize: 11, fill: '#667085' }} /><YAxis allowDecimals={false} width={32} tick={{ fontSize: 11, fill: '#667085' }} /><Tooltip labelFormatter={(value) => formatDay(String(value), { year: 'numeric', month: 'short', day: 'numeric' })} formatter={(value) => [`${value ?? 0} clicks`, 'Performance']} /><Line type="monotone" dataKey="clicks" stroke="#5b5bd6" strokeWidth={3} dot={{ r: 3, fill: '#5b5bd6' }} activeDot={{ r: 5 }} /></LineChart></ResponsiveContainer></div><div className="chart-legend"><span>Daily clicks (UTC)</span><strong>{chart.hasClicks && chart.peak ? `Peak: ${formatDay(chart.peak.date)} · ${chart.peak.clicks}` : 'No clicks recorded'}</strong></div></div><p className="chart-summary">{chart.hasClicks && chart.peak ? `Most traffic arrived on ${formatDay(chart.peak.date)} with ${chart.peak.clicks} clicks in this UTC range.` : 'No analytics data is available for this range yet.'}</p><details className="chart-data"><summary>View daily values</summary><ul>{points.map((point) => <li key={point.date}>{formatDay(point.date, { year: 'numeric', month: 'long', day: 'numeric' })}: {point.clicks} clicks</li>)}</ul></details></>}
     </section>
   )
 }

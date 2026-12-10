@@ -1,6 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { ApiError, createShortUrl, type CreateUrlResponse } from '../api'
-import { createPreviewAnalytics } from '../data'
 import { useClipboardFeedback } from '../hooks/useClipboardFeedback'
 import type { SessionUrl } from '../types'
 
@@ -37,17 +36,16 @@ export function CreateUrlPage({ links, onCreated, onManage }: Props) {
     setError('')
     setIsSubmitting(true)
     try {
-      const response = await createShortUrl({ destination: destination.trim(), expiresAt: null, alias: null })
+      const response = await createShortUrl({ destination: destination.trim(), expiresAt: null, alias: null, name: name.trim() || null })
       setResult(response)
       onCreated({
         id: `${response.code}-${Date.now()}`,
         shortCode: response.code,
         destination: response.destination,
-        name: name.trim() || undefined,
-        status: 'active',
-        createdAt: new Date().toISOString().slice(0, 10),
+        name: response.name ?? undefined,
+        status: response.expiresAt && new Date(response.expiresAt) <= new Date() ? 'expired' : 'active',
+        createdAt: response.createdAt,
         clicks: 0,
-        analytics: createPreviewAnalytics(),
       })
       window.setTimeout(() => successRef.current?.focus(), 0)
     } catch (caught) {

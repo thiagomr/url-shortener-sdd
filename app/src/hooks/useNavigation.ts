@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router'
 
 export type Screen = 'create' | 'manage'
 
 export function useNavigation() {
-  const [screen, setScreen] = useState<Screen>('create')
+  const location = useLocation()
+  const routerNavigate = useNavigate()
+  const screen: Screen = location.pathname === '/manage' ? 'manage' : 'create'
   const [menuOpen, setMenuOpen] = useState(false)
 
   useEffect(() => {
@@ -15,7 +18,7 @@ export function useNavigation() {
   }, [])
 
   const navigate = (nextScreen: Screen) => {
-    setScreen(nextScreen)
+    routerNavigate(nextScreen === 'manage' ? '/manage' : '/')
     setMenuOpen(false)
   }
 

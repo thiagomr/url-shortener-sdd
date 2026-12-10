@@ -22,15 +22,19 @@ public class UrlService {
     }
 
     public UrlRecord create(String destination, Instant expiresAt, String alias) {
+        return create(destination, expiresAt, alias, null);
+    }
+
+    public UrlRecord create(String destination, Instant expiresAt, String alias, String name) {
         validator.validateDestination(destination);
         validator.validateExpiration(expiresAt);
         validator.validateAlias(alias);
         if (alias != null) {
-            return repository.save(new UrlRecord(alias, destination, expiresAt));
+            return repository.save(new UrlRecord(alias, destination, name, expiresAt));
         }
         for (int attempt = 0; attempt < MAX_GENERATION_ATTEMPTS; attempt++) {
             try {
-                return repository.save(new UrlRecord(generator.generate(), destination, expiresAt));
+                return repository.save(new UrlRecord(generator.generate(), destination, name, expiresAt));
             } catch (DuplicateCodeException exception) {
                 if (attempt == MAX_GENERATION_ATTEMPTS - 1) {
                     throw new CodeGenerationException("Unable to generate a unique code", exception);
@@ -42,5 +46,13 @@ public class UrlService {
 
     public UrlRecord find(String code) {
         return repository.findByCode(code).orElse(null);
+    }
+
+    public java.util.List<com.example.url.persistence.UrlRepository.RecentUrl> list(int limit, int offset) {
+        return repository.findRecent(limit, offset);
+    }
+
+    public long count() {
+        return repository.count();
     }
 }

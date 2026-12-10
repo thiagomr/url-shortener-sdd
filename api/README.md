@@ -59,9 +59,45 @@ The default connection settings are:
 Kafka UI is available at http://localhost:8081 for inspecting topics,
 consumer groups, and click event payloads.
 
-`POST /urls` accepts `destination`, an optional UTC `expiresAt`, and an optional
-seven-character alphanumeric `alias`. It returns `201` with the stored URL
-record and an absolute `shortUrl` containing the backend host and short code,
+`POST /urls` accepts `destination`, an optional UTC `expiresAt`, an optional
+seven-character alphanumeric `alias`, and an optional `name`. It returns `201`
+with the stored URL record and an absolute `shortUrl` containing the backend
+host and short code:
+
+```json
+{
+  "code": "abc1234",
+  "shortUrl": "http://localhost:8080/abc1234",
+  "destination": "https://example.com",
+  "name": "Example",
+  "createdAt": "2026-12-10T12:00:00Z",
+  "expiresAt": null
+}
+```
+
+`GET /urls?limit=20&offset=0` returns public recent links, newest-created
+first. `limit` must be between 1 and 100 and `offset` must be non-negative.
+The response includes the total count and click totals, which are eventually
+consistent with asynchronous analytics consumption:
+
+```json
+{
+  "items": [{
+    "code": "abc1234",
+    "shortUrl": "http://localhost:8080/abc1234",
+    "destination": "https://example.com",
+    "name": "Example",
+    "createdAt": "2026-12-10T12:00:00Z",
+    "expiresAt": null,
+    "clicks": 0
+  }],
+  "total": 1
+}
+```
+
+The create endpoint returns `400` for invalid input and `409` for namespace conflicts;
+the list endpoint returns `400` for invalid pagination and `500` for repository
+failures.
 `400` for invalid input, and `409` for namespace conflicts.
 `GET /{code}` returns a `302` redirect for active records and `404` for
 unknown or expired records.
