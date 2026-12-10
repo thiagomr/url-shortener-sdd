@@ -15,6 +15,10 @@ read-through cache, and click analytics cross an asynchronous Kafka boundary
 before being persisted and queried. Prometheus and Grafana provide a local
 observability stack.
 
+<img width="1170" height="845" alt="Screenshot 2026-12-10 at 11 57 11" src="https://github.com/user-attachments/assets/fa18a642-ec71-4476-9d02-33f8d1c8edaa" />
+<img width="1200" height="860" alt="Screenshot 2026-12-10 at 11 57 57" src="https://github.com/user-attachments/assets/9cec79cb-eb58-4194-a797-57094090db1e" />
+
+
 ## What it demonstrates
 
 - Framework-independent URL and redirect business rules.
